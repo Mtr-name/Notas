@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1ea">
+<title>Notas</title>
+<meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f1ea;--card:#fffdf9;--ink:#2f2925;--muted:#8b8079;--line:#e8dfd5;
+  --accent:#6f8a72;--accent-soft:#e4ece3;
+  --red:#d4675a;--yellow:#e6b04a;--green:#6ea56f;
+  --red-soft:#f8e1dd;--yellow-soft:#faefd6;--green-soft:#e2efdf;
+  --serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink)}
+.hidden{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+
+/* Lock */
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+#lock .box{width:100%;max-width:360px;text-align:center}
+#lock h1{font-size:34px;margin-bottom:6px}
+#lock p{margin:0 0 22px;color:var(--muted);line-height:1.45}
+.field{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin-bottom:10px;outline:none}
+.field:focus{border-color:var(--accent)}
+.btn{width:100%;padding:14px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.small{width:auto;padding:10px 16px}
+.err{color:var(--red);min-height:22px;font-size:14px;margin-top:4px}
+.warn{background:var(--yellow-soft);border-radius:12px;padding:12px;font-size:14px;line-height:1.4;text-align:left;margin-bottom:14px}
+
+/* Header */
+.top{display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px}
+.top h2{font-size:24px}
+.nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
+
+/* Calendar */
+.wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--muted);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cell{aspect-ratio:1/1.1;border:1px solid var(--line);background:var(--card);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0}
+.cell.empty{border:0;background:transparent}
+.cell.today{border:2px solid var(--accent)}
+.cell.future{opacity:.45}
+.num{font-size:14px}
+.dot{width:14px;height:14px;border-radius:50%;background:transparent;border:1.5px dashed var(--line)}
+.dot.red{background:var(--red);border:0}.dot.yellow{background:var(--yellow);border:0}.dot.green{background:var(--green);border:0}
+.legend{display:flex;gap:16px;justify-content:center;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend .dot{width:10px;height:10px}
+.phrase{font-family:var(--serif);font-size:18px;line-height:1.45;font-style:italic}
+.phrase-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.mini{display:flex;gap:10px}
+.mini div{flex:1;text-align:center;border-radius:12px;padding:10px 4px}
+.mini b{display:block;font-size:22px;font-family:var(--serif)}
+.mini small{font-size:12px;color:var(--muted)}
+
+/* Bottom bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs .in{display:flex;max-width:520px;width:100%}
+.tab{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--accent);font-weight:600}
+
+/* Sheet / editor */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto}
+.sheet .wrap{padding-bottom:40px}
+.label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:20px 0 10px}
+.moods{display:flex;gap:10px}
+.mood{flex:1;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px}
+.mood .dot{width:28px;height:28px}
+.mood.on.red{border-color:var(--red);background:var(--red-soft)}
+.mood.on.yellow{border-color:var(--yellow);background:var(--yellow-soft)}
+.mood.on.green{border-color:var(--green);background:var(--green-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+textarea.field{min-height:150px;resize:vertical;line-height:1.5}
+textarea.short{min-height:70px}
+.seg{display:flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;background:none;padding:11px 0;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+.row{display:flex;gap:10px;margin-top:24px}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(47,41,37,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal .box{background:var(--card);border-radius:22px;padding:24px;max-width:380px;width:100%;text-align:center}
+.modal .msg{font-family:var(--serif);font-size:19px;line-height:1.5;margin:14px 0 20px}
+.modal .dot{width:22px;height:22px;margin:0 auto}
+
+/* Summary */
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.bar .track{flex:1;height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;border-radius:6px}
+.bar .n{width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.bar .name{width:64px}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li:last-child{border-bottom:0}
+.good{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}
+.good:last-child{border-bottom:0}
+.good small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+
+/* Search */
+.res{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.res .dot{flex:none;margin-top:3px}
+.res .d{font-size:13px;color:var(--muted);margin-bottom:3px}
+.res .t{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.res .tg{font-size:12px;color:var(--accent);margin-top:4px}
+select.field{appearance:none;-webkit-appearance:none}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90%}
+.set h3{font-size:17px;margin-bottom:10px}
+.set p{font-size:14px;line-height:1.45;color:var(--muted);margin:0 0 12px}
+.stack>*+*{margin-top:10px}
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<section id="lock">
+  <div class="box">
+    <h1>Notas</h1>
+    <div id="setupView" class="hidden">
+      <p>Cria uma password. Os teus registos ficam cifrados com ela e guardados só neste telemóvel.</p>
+      <div class="warn">Se esqueceres a password, não há forma de recuperar os registos. Escolhe uma que não esqueças.</div>
+      <input id="pw1" class="field" type="password" placeholder="Password" autocomplete="new-password">
+      <input id="pw2" class="field" type="password" placeholder="Repete a password" autocomplete="new-password">
+      <button id="createBtn" class="btn">Criar</button>
+    </div>
+    <div id="unlockView" class="hidden">
+      <p>Escreve a tua password para entrar.</p>
+      <input id="pw" class="field" type="password" placeholder="Password" autocomplete="current-password">
+      <button id="unlockBtn" class="btn">Entrar</button>
+    </div>
+    <div id="lockErr" class="err"></div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <div class="wrap">
+    <!-- Calendar -->
+    <div id="tab-cal">
+      <div class="top">
+        <button class="nav" data-nav="-1" aria-label="Mês anterior">‹</button>
+        <h2 class="monthLabel"></h2>
+        <button class="nav" data-nav="1" aria-label="Mês seguinte">›</button>
+      </div>
+      <div class="wd"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
+      <div id="grid" class="grid"></div>
+      <div class="legend">
+        <span><i class="dot red"></i>Mau</span><span><i class="dot yellow"></i>Médio</span><span><i class="dot green"></i>Bom</span>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="phrase-label">Para hoje</div>
+        <div id="phrase" class="phrase"></div>
+      </div>
+      <div id="miniCounts" class="mini"></div>
+    </div>
+
+    <!-- Summary -->
+    <div id="tab-sum" class="hidden">
+      <div class="top">
+        <button class="nav" data-nav="-1" aria-label="Mês anterior">‹</button>
+        <h2 class="monthLabel"></h2>
+        <button class="nav" data-nav="1" aria-label="Mês seguinte">›</button>
+      </div>
+      <div id="sumBody"></div>
+    </div>
+
+    <!-- Search -->
+    <div id="tab-search" class="hidden">
+      <div class="top"><h2>Procurar</h2></div>
+      <input id="q" class="field" type="search" placeholder="Procurar uma palavra…">
+      <div class="chips" id="colorFilter" style="margin-bottom:10px"></div>
+      <select id="themeFilter" class="field"></select>
+      <div id="results" style="margin-top:8px"></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="tab-set" class="hidden set">
+      <div class="top"><h2>Definições</h2></div>
+      <div class="card">
+        <h3>Bloqueio automático</h3>
+        <p>A app fecha-se sozinha depois deste tempo sem uso.</p>
+        <div class="seg" id="autoLockSeg"></div>
+        <div style="margin-top:12px"><button id="lockNow" class="btn ghost">Bloquear agora</button></div>
+      </div>
+      <div class="card stack">
+        <h3>Mudar password</h3>
+        <input id="cpOld" class="field" type="password" placeholder="Password atual" autocomplete="current-password">
+        <input id="cpNew" class="field" type="password" placeholder="Nova password" autocomplete="new-password">
+        <input id="cpNew2" class="field" type="password" placeholder="Repete a nova password" autocomplete="new-password">
+        <button id="cpBtn" class="btn">Mudar password</button>
+      </div>
+      <div class="card">
+        <h3>Cópia de segurança</h3>
+        <p>A cópia vai cifrada com a password que tens agora. Descarrega o ficheiro ou copia o texto e guarda-o num sítio seguro, por exemplo no Google Drive ou num email para ti.</p>
+        <div class="stack">
+          <button id="downloadBtn" class="btn ghost">Descarregar cópia (ficheiro)</button>
+          <button id="exportBtn" class="btn ghost">Copiar cópia de segurança</button>
+          <textarea id="exportOut" class="field short hidden" readonly></textarea>
+          <textarea id="importText" class="field short" placeholder="Para restaurar, cola aqui o texto da cópia…"></textarea>
+          <button id="importPaste" class="btn ghost">Restaurar a partir do texto colado</button>
+          <button id="importBtn" class="btn ghost">Restaurar a partir de um ficheiro</button>
+          <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" class="hidden">
+        </div>
+      </div>
+      <div class="card">
+        <h3>Apagar tudo</h3>
+        <p>Apaga todos os registos deste telemóvel. Não dá para desfazer.</p>
+        <button id="wipeBtn" class="btn danger">Apagar todos os registos</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs"><div class="in">
+    <button class="tab on" data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button>
+    <button class="tab" data-tab="sum"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Resumo</button>
+    <button class="tab" data-tab="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Procurar</button>
+    <button class="tab" data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Definições</button>
+  </div></nav>
+</section>
+
+<!-- EDITOR -->
+<section id="editor" class="sheet hidden">
+  <div class="wrap">
+    <div class="top">
+      <button class="nav" id="edClose" aria-label="Fechar">✕</button>
+      <h2 id="edDate" style="font-size:19px;text-align:center;flex:1;padding:0 8px"></h2>
+      <span style="width:40px"></span>
+    </div>
+    <div class="label" style="margin-top:6px">Como foi o dia com ele</div>
+    <div class="moods" id="moods"></div>
+    <div class="label">Desabafa aqui</div>
+    <textarea id="edText" class="field" placeholder="O que aconteceu? Escreve à vontade, isto é só teu."></textarea>
+    <div class="label">Tema</div>
+    <div class="chips" id="edThemes"></div>
+    <div class="label">Como me senti</div>
+    <div class="chips" id="edEmotions"></div>
+    <div class="label">O que eu precisava</div>
+    <textarea id="edNeed" class="field short" placeholder="Ex.: que me ouvisse, um tempo sozinha…"></textarea>
+    <div class="label">Ficou resolvido?</div>
+    <div class="seg" id="edResolved"></div>
+    <div class="label">Um momento bom (opcional)</div>
+    <textarea id="edGood" class="field short" placeholder="Mesmo num dia difícil, houve alguma coisa boa?"></textarea>
+    <div class="row">
+      <button id="edDelete" class="btn danger" style="flex:1">Apagar</button>
+      <button id="edSave" class="btn" style="flex:2">Guardar</button>
+    </div>
+  </div>
+</section>
+
+<!-- MODALS -->
+<div id="feedback" class="modal hidden"><div class="box">
+  <i id="fbDot" class="dot"></i>
+  <div id="fbMsg" class="msg"></div>
+  <button id="fbOk" class="btn">Obrigada</button>
+</div></div>
+
+<div id="confirm" class="modal hidden"><div class="box">
+  <div id="cfMsg" class="msg" style="font-size:17px"></div>
+  <div class="row" style="margin-top:0">
+    <button id="cfNo" class="btn ghost" style="flex:1">Cancelar</button>
+    <button id="cfYes" class="btn" style="flex:1">Sim</button>
+  </div>
+</div></div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- Configuração ---------- */
+const THEMES = ["Discussão sobre sexo","Discussão sobre o passado","Discussão (outra)","Chateado com a vida","Filhos","Ideia idiota"];
+const EMOTIONS = ["Raiva","Apeteceu-me bater-lhe","Apeteceu-me insultá-lo","Cansada","Farta de o aturar","Ok","Tolerável","Bom dia"];
+const MOODS = [{k:"red",n:"Mau"},{k:"yellow",n:"Médio"},{k:"green",n:"Bom"}];
+const RESOLVED = [{k:"sim",n:"Sim"},{k:"parte",n:"Em parte"},{k:"nao",n:"Não"}];
+const MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const WEEKDAYS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+const VAULT_KEY = "notas_vault_v1", SETTINGS_KEY = "notas_settings_v1";
+
+/* ---------- Mensagens ---------- */
+const MSG = {
+  anger: [
+    "A raiva diz-te que um limite teu foi pisado. Escrevê-la aqui foi uma boa forma de a deixar sair.",
+    "Sentir vontade não é fazer. Trouxeste isso para aqui em vez de explodir, e isso conta muito.",
+    "Da próxima vez que a raiva subir, sai da sala uns minutos e respira fundo. Afastar-te não é desistir: é recuperares o controlo.",
+    "Zangares-te não faz de ti má pessoa. Faz de ti alguém que se importa e que está cansada.",
+    "O que sentiste hoje foi forte. Agora que está escrito, deixa o corpo acalmar: água, ar fresco, um banho quente."
+  ],
+  tired: [
+    "Estar farta também é informação. Diz-te o que já não queres carregar sozinha.",
+    "O cansaço não se resolve com mais esforço. Faz hoje uma coisa só para ti, por pequena que seja.",
+    "Não tens de resolver tudo esta noite. Chega chegares ao fim do dia.",
+    "Tens dado muito. Também tens direito a pedir."
+  ],
+  red: [
+    "Um dia mau não apaga quem tu és. Ficou registado; agora podes pousá-lo.",
+    "Escrever ajuda a pôr distância. O que aconteceu está aqui, não precisa de ficar também na tua cabeça.",
+    "Pergunta-te: o que posso fazer hoje para cuidar de mim? Uma resposta pequena chega.",
+    "Nem todos os dias têm de ser resolvidos. Alguns só têm de passar."
+  ],
+  yellow: [
+    "Um dia assim-assim também é um dia vencido.",
+    "Nem tudo correu bem, nem tudo correu mal. Repara no que ajudou.",
+    "Tolerável hoje pode ser um passo para melhor amanhã.",
+    "Guarda o que funcionou hoje. Pode servir-te noutro dia."
+  ],
+  green: [
+    "Que bom! O que fez deste um dia bom? Vale a pena lembrar.",
+    "Os dias verdes também merecem ficar registados. Lembram-te de que também há isto.",
+    "Aproveita esta leveza. Mereces dias assim.",
+    "Repara no que foi diferente hoje. Às vezes a resposta está nos detalhes."
+  ],
+  recovery: [
+    "Depois de um dia difícil, um dia bom. As coisas também mudam para melhor.",
+    "Ontem foi pesado, hoje foi bom. Guarda os dois: ambos fazem parte da história."
+  ],
+  daily: [
+    "Hoje conta como mais um dia. Não precisa de ser perfeito.",
+    "Tu também mereces o cuidado que dás aos outros.",
+    "O que sentes é válido, mesmo quando é complicado.",
+    "Um passo de cada vez. Hoje, só o de hoje.",
+    "Escrever é uma forma de te ouvires.",
+    "Os teus limites são uma forma de respeito por ti.",
+    "Não precisas de ter todas as respostas para seguir em frente.",
+    "Lembra-te do que te faz bem e dá-lhe espaço hoje.",
+    "Uma relação são duas pessoas. Tu és uma delas, e também importas.",
+    "Respira. Este momento também passa.",
+    "Ser paciente contigo é tão importante como ser paciente com ele.",
+    "Repara nas pequenas coisas que correm bem.",
+    "Podes amar alguém e, mesmo assim, precisar de espaço.",
+    "Hoje, faz pelo menos uma coisa só porque te apetece.",
+    "O teu bem-estar não é um luxo. É uma necessidade."
+  ]
+};
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parseYmd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtLong = s => { const d = parseYmd(s); return cap(WEEKDAYS[d.getDay()]) + ", " + d.getDate() + " de " + MONTHS[d.getMonth()]; };
+const fmtShort = s => { const d = parseYmd(s); return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3) + " " + d.getFullYear(); };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+let toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), 2600); }
+
+function askConfirm(msg, yes = "Sim") {
+  return new Promise(res => {
+    $("#cfMsg").textContent = msg; $("#cfYes").textContent = yes;
+    $("#confirm").classList.remove("hidden");
+    const done = v => { $("#confirm").classList.add("hidden"); $("#cfYes").onclick = $("#cfNo").onclick = null; res(v); };
+    $("#cfYes").onclick = () => done(true); $("#cfNo").onclick = () => done(false);
+  });
+}
+
+/* ---------- Cifra ---------- */
+const enc = new TextEncoder(), dec = new TextDecoder();
+const toB64 = u => { let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+let key = null, salt = null, data = null;
+let settings = { autoLock: 5 };
+try { Object.assign(settings, JSON.parse(lsGet(SETTINGS_KEY) || "{}")); } catch (e) {}
+
+async function persist() {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(data))));
+  if (!lsSet(VAULT_KEY, JSON.stringify({ v: 1, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct) })))
+    toast("Não foi possível guardar neste aparelho.");
+}
+async function tryDecrypt(vault, pw) {
+  const s = fromB64(vault.salt), k = await deriveKey(pw, s);
+  try {
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(vault.iv) }, k, fromB64(vault.ct));
+    return { key: k, salt: s, data: JSON.parse(dec.decode(pt)) };
+  } catch (e) { return null; }
+}
+function readVault() { try { const v = JSON.parse(lsGet(VAULT_KEY)); return v && v.salt && v.iv && v.ct ? v : null; } catch (e) { return null; } }
+
+/* ---------- Bloqueio ---------- */
+function showLock() {
+  key = null; data = null; salt = null;
+  $("#app").classList.add("hidden"); $("#editor").classList.add("hidden");
+  $("#feedback").classList.add("hidden"); $("#confirm").classList.add("hidden");
+  $("#lock").classList.remove("hidden"); $("#lockErr").textContent = "";
+  $$("#lock input").forEach(i => i.value = "");
+  const has = !!readVault();
+  $("#setupView").classList.toggle("hidden", has);
+  $("#unlockView").classList.toggle("hidden", !has);
+  if (!window.crypto || !crypto.subtle) $("#lockErr").textContent = "Este navegador não permite cifrar os dados. Abre a app pelo link seguro (https).";
+}
+function enterApp() {
+  $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
+  const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth();
+  switchTab("cal"); lastAct = Date.now();
+}
+$("#createBtn").onclick = async () => {
+  const a = $("#pw1").value, b = $("#pw2").value;
+  if (a.length < 4) return $("#lockErr").textContent = "Usa pelo menos 4 caracteres.";
+  if (a !== b) return $("#lockErr").textContent = "As passwords não são iguais.";
+  salt = crypto.getRandomValues(new Uint8Array(16));
+  key = await deriveKey(a, salt);
+  data = { entries: {}, created: new Date().toISOString() };
+  await persist(); enterApp();
+};
+async function doUnlock() {
+  const v = readVault(); if (!v) return showLock();
+  $("#unlockBtn").textContent = "A abrir…";
+  const r = await tryDecrypt(v, $("#pw").value);
+  $("#unlockBtn").textContent = "Entrar";
+  if (!r) { $("#lockErr").textContent = "Password errada."; $("#pw").value = ""; return; }
+  ({ key, salt, data } = r); data.entries = data.entries || {};
+  let mig = false; Object.values(data.entries).forEach(e => { const i = (e.themes || []).indexOf("Gui"); if (i >= 0) { e.themes[i] = "Filhos"; mig = true; } });
+  if (mig) await persist();
+  enterApp();
+}
+$("#unlockBtn").onclick = doUnlock;
+$("#pw").addEventListener("keydown", e => { if (e.key === "Enter") doUnlock(); });
+
+let lastAct = Date.now(), hiddenAt = 0;
+["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => document.addEventListener(ev, () => lastAct = Date.now(), { passive: true }));
+setInterval(() => { if (key && Date.now() - lastAct > settings.autoLock * 60000) showLock(); }, 10000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (key && hiddenAt && Date.now() - hiddenAt > 60000) showLock();
+});
+
+/* ---------- Navegação ---------- */
+let viewY, viewM, curTab = "cal";
+function switchTab(t) {
+  curTab = t;
+  ["cal", "sum", "search", "set"].forEach(x => $("#tab-" + x).classList.toggle("hidden", x !== t));
+  $$(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  render(); window.scrollTo(0, 0);
+}
+$$(".tab").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+$$("[data-nav]").forEach(b => b.onclick = () => {
+  viewM += Number(b.dataset.nav);
+  if (viewM < 0) { viewM = 11; viewY--; } if (viewM > 11) { viewM = 0; viewY++; }
+  render();
+});
+function render() {
+  if (!data) return;
+  $$(".monthLabel").forEach(h => h.textContent = cap(MONTHS[viewM]) + " " + viewY);
+  if (curTab === "cal") renderCal();
+  if (curTab === "sum") renderSum();
+  if (curTab === "search") renderSearch();
+  if (curTab === "set") renderSet();
+}
+const monthEntries = (y, m) => {
+  const p = y + "-" + pad(m + 1) + "-";
+  return Object.keys(data.entries).filter(k => k.startsWith(p)).map(k => [k, data.entries[k]]);
+};
+
+/* ---------- Calendário ---------- */
+function renderCal() {
+  const g = $("#grid"); g.innerHTML = "";
+  const first = new Date(viewY, viewM, 1), off = (first.getDay() + 6) % 7, days = new Date(viewY, viewM + 1, 0).getDate();
+  const today = ymd(new Date());
+  for (let i = 0; i < off; i++) g.appendChild(el("div", "cell empty"));
+  for (let d = 1; d <= days; d++) {
+    const k = viewY + "-" + pad(viewM + 1) + "-" + pad(d), e = data.entries[k];
+    const c = el("button", "cell");
+    if (k === today) c.classList.add("today");
+    if (k > today) c.classList.add("future");
+    c.appendChild(el("span", "num", d));
+    c.appendChild(el("span", "dot " + (e ? e.mood : "")));
+    c.setAttribute("aria-label", d + (e ? ", " + MOODS.find(m => m.k === e.mood).n : ""));
+    c.onclick = () => openEditor(k);
+    g.appendChild(c);
+  }
+  const day = Math.floor(Date.now() / 86400000);
+  $("#phrase").textContent = MSG.daily[day % MSG.daily.length];
+  const cnt = { red: 0, yellow: 0, green: 0 };
+  monthEntries(viewY, viewM).forEach(([, e]) => cnt[e.mood]++);
+  const mc = $("#miniCounts"); mc.innerHTML = "";
+  MOODS.forEach(m => { const b = el("div"); b.style.background = `var(--${m.k}-soft)`; b.appendChild(el("b", null, cnt[m.k])); b.appendChild(el("small", null, "dias " + m.n.toLowerCase() + (m.k === "yellow" ? "s" : "s"))); mc.appendChild(b); });
+}
+
+/* ---------- Editor ---------- */
+let edKey = null, ed = null;
+function chipGroup(container, items, selected) {
+  container.innerHTML = "";
+  items.forEach(it => {
+    const c = el("button", "chip" + (selected.includes(it) ? " on" : ""), it);
+    c.onclick = () => { const i = selected.indexOf(it); if (i >= 0) selected.splice(i, 1); else selected.push(it); c.classList.toggle("on"); };
+    container.appendChild(c);
+  });
+}
+function openEditor(k) {
+  edKey = k;
+  const e = data.entries[k];
+  ed = e ? JSON.parse(JSON.stringify(e)) : { mood: null, text: "", themes: [], emotions: [], need: "", resolved: null, good: "" };
+  $("#edDate").textContent = fmtLong(k);
+  const mw = $("#moods"); mw.innerHTML = "";
+  MOODS.forEach(m => {
+    const b = el("button", "mood " + m.k + (ed.mood === m.k ? " on" : ""));
+    b.appendChild(el("span", "dot " + m.k)); b.appendChild(el("span", null, m.n));
+    b.onclick = () => { ed.mood = m.k; $$(".mood").forEach(x => x.classList.remove("on")); b.classList.add("on"); };
+    mw.appendChild(b);
+  });
+  $("#edText").value = ed.text || ""; $("#edNeed").value = ed.need || ""; $("#edGood").value = ed.good || "";
+  chipGroup($("#edThemes"), THEMES, ed.themes);
+  chipGroup($("#edEmotions"), EMOTIONS, ed.emotions);
+  const sg = $("#edResolved"); sg.innerHTML = "";
+  RESOLVED.forEach(r => {
+    const b = el("button", ed.resolved === r.k ? "on" : "", r.n);
+    b.onclick = () => { ed.resolved = ed.resolved === r.k ? null : r.k; [...sg.children].forEach(x => x.classList.remove("on")); if (ed.resolved) b.classList.add("on"); };
+    sg.appendChild(b);
+  });
+  $("#edDelete").classList.toggle("hidden", !e);
+  $("#editor").classList.remove("hidden"); $("#editor").scrollTop = 0;
+}
+const closeEditor = () => { $("#editor").classList.add("hidden"); edKey = null; };
+$("#edClose").onclick = closeEditor;
+$("#edSave").onclick = async () => {
+  if (!ed.mood) { toast("Escolhe a cor do dia."); return; }
+  ed.text = $("#edText").value.trim(); ed.need = $("#edNeed").value.trim(); ed.good = $("#edGood").value.trim();
+  ed.updated = Date.now();
+  const k = edKey;
+  data.entries[k] = ed; await persist();
+  closeEditor(); render(); showFeedback(k);
+};
+$("#edDelete").onclick = async () => {
+  if (!(await askConfirm("Apagar o registo deste dia?", "Apagar"))) return;
+  delete data.entries[edKey]; await persist(); closeEditor(); render(); toast("Registo apagado.");
+};
+
+/* ---------- Feedback ---------- */
+function feedbackFor(k) {
+  const e = data.entries[k], em = e.emotions || [], d = parseYmd(k);
+  let reds = 0;
+  for (let i = 0; i < 7; i++) { const x = data.entries[ymd(addDays(d, -i))]; if (x && x.mood === "red") reds++; }
+  const prev = data.entries[ymd(addDays(d, -1))];
+  if (e.mood === "red" && reds >= 3)
+    return `Tem sido uma semana pesada: ${reds} dias vermelhos nos últimos 7. Não tens de carregar isto sozinha. Falar com alguém de confiança pode aliviar.`;
+  if (e.mood === "green" && prev && prev.mood === "red") return pick(MSG.recovery);
+  if (em.some(x => ["Raiva", "Apeteceu-me bater-lhe", "Apeteceu-me insultá-lo"].includes(x))) return pick(MSG.anger);
+  if (em.some(x => ["Cansada", "Farta de o aturar"].includes(x))) return pick(MSG.tired);
+  return pick(MSG[e.mood]);
+}
+function showFeedback(k) {
+  $("#fbDot").className = "dot " + data.entries[k].mood;
+  $("#fbMsg").textContent = feedbackFor(k);
+  $("#feedback").classList.remove("hidden");
+}
+$("#fbOk").onclick = () => $("#feedback").classList.add("hidden");
+
+/* ---------- Resumo ---------- */
+function topCounts(list, field) {
+  const c = {}; list.forEach(([, e]) => (e[field] || []).forEach(x => c[x] = (c[x] || 0) + 1));
+  return Object.entries(c).sort((a, b) => b[1] - a[1]);
+}
+function renderSum() {
+  const b = $("#sumBody"); b.innerHTML = "";
+  const list = monthEntries(viewY, viewM).sort((a, c) => a[0] < c[0] ? -1 : 1);
+  if (!list.length) { const c = el("div", "card muted", "Ainda não há registos neste mês."); b.appendChild(c); return; }
+  const cnt = { red: 0, yellow: 0, green: 0 }; list.forEach(([, e]) => cnt[e.mood]++);
+  const pm = viewM === 0 ? 11 : viewM - 1, py = viewM === 0 ? viewY - 1 : viewY;
+  const prev = monthEntries(py, pm), prevG = prev.filter(([, e]) => e.mood === "green").length, prevR = prev.filter(([, e]) => e.mood === "red").length;
+  const themes = topCounts(list, "themes"), emos = topCounts(list, "emotions");
+
+  // Mensagem do mês
+  let msg;
+  if (cnt.green > cnt.red) msg = "Este mês teve mais dias bons do que maus. Repara no que esses dias tiveram em comum.";
+  else if (cnt.red > cnt.green) msg = "Este mês foi mais duro. Os temas que se repetem podem mostrar-te por onde começar a conversa, ou o que precisas de proteger.";
+  else msg = "Um mês equilibrado entre dias bons e maus.";
+  if (prev.length) {
+    if (cnt.green > prevG) msg += ` Tiveste mais dias verdes do que em ${MONTHS[pm]} (${prevG} → ${cnt.green}).`;
+    else if (cnt.red < prevR) msg += ` E menos dias vermelhos do que em ${MONTHS[pm]} (${prevR} → ${cnt.red}).`;
+  }
+  const mc = el("div", "card"); mc.appendChild(el("div", "phrase-label", "O teu mês")); mc.appendChild(el("div", "phrase", msg)); b.appendChild(mc);
+
+  // Barras
+  const bc = el("div", "card"); bc.appendChild(el("div", "phrase-label", `${list.length} dias registados`));
+  const max = Math.max(cnt.red, cnt.yellow, cnt.green, 1);
+  MOODS.forEach(m => {
+    const r = el("div", "bar"); r.appendChild(el("span", "name", m.n));
+    const t = el("div", "track"), f = el("div", "fill"); f.style.width = (cnt[m.k] / max * 100) + "%"; f.style.background = `var(--${m.k})`;
+    t.appendChild(f); r.appendChild(t); r.appendChild(el("span", "n", cnt[m.k])); bc.appendChild(r);
+  });
+  b.appendChild(bc);
+
+  const listCard = (title, rows) => {
+    const c = el("div", "card"); c.appendChild(el("div", "phrase-label", title));
+    if (!rows.length) { c.appendChild(el("div", "muted", "Nada marcado.")); return c; }
+    const ul = el("ul", "list");
+    rows.slice(0, 5).forEach(([n, v]) => { const li = el("li"); li.appendChild(el("span", null, n)); li.appendChild(el("b", null, v + "×")); ul.appendChild(li); });
+    c.appendChild(ul); return c;
+  };
+  b.appendChild(listCard("Temas mais frequentes", themes));
+  b.appendChild(listCard("Como te sentiste", emos));
+
+  const res = { sim: 0, parte: 0, nao: 0 }; list.forEach(([, e]) => { if (e.resolved) res[e.resolved]++; });
+  if (res.sim + res.parte + res.nao) b.appendChild(listCard("Ficou resolvido?", [["Sim", res.sim], ["Em parte", res.parte], ["Não", res.nao]]));
+
+  const goods = list.filter(([, e]) => e.good);
+  if (goods.length) {
+    const g = el("div", "card"); g.appendChild(el("div", "phrase-label", "Momentos bons deste mês"));
+    goods.forEach(([k, e]) => { const d = el("div", "good"); d.appendChild(el("small", null, fmtShort(k))); d.appendChild(document.createTextNode(e.good)); d.onclick = () => openEditor(k); g.appendChild(d); });
+    b.appendChild(g);
+  }
+}
+
+/* ---------- Procurar ---------- */
+let fColor = "all";
+function renderSearch() {
+  const cf = $("#colorFilter");
+  if (!cf.children.length) {
+    [{ k: "all", n: "Todos" }].concat(MOODS).forEach(m => {
+      const c = el("button", "chip" + (fColor === m.k ? " on" : ""), m.n);
+      c.onclick = () => { fColor = m.k; [...cf.children].forEach(x => x.classList.remove("on")); c.classList.add("on"); runSearch(); };
+      cf.appendChild(c);
+    });
+    const tf = $("#themeFilter"); tf.innerHTML = "";
+    [["", "Todos os temas"]].concat(THEMES.map(t => [t, t])).forEach(([v, n]) => { const o = el("option", null, n); o.value = v; tf.appendChild(o); });
+    tf.onchange = runSearch; $("#q").oninput = runSearch;
+  }
+  runSearch();
+}
+function runSearch() {
+  const q = $("#q").value.trim().toLowerCase(), th = $("#themeFilter").value, out = $("#results"); out.innerHTML = "";
+  const rows = Object.entries(data.entries).filter(([, e]) => {
+    if (fColor !== "all" && e.mood !== fColor) return false;
+    if (th && !(e.themes || []).includes(th)) return false;
+    if (q) { const hay = [e.text, e.need, e.good, ...(e.themes || []), ...(e.emotions || [])].join(" ").toLowerCase(); if (!hay.includes(q)) return false; }
+    return true;
+  }).sort((a, b) => a[0] < b[0] ? 1 : -1);
+  if (!rows.length) { out.appendChild(el("div", "muted", Object.keys(data.entries).length ? "Nenhum registo encontrado." : "Ainda não tens registos.")); return; }
+  rows.slice(0, 200).forEach(([k, e]) => {
+    const r = el("button", "res"); r.appendChild(el("span", "dot " + e.mood));
+    const body = el("div"); body.appendChild(el("div", "d", fmtLong(k) + " " + parseYmd(k).getFullYear()));
+    body.appendChild(el("div", "t", e.text || e.good || e.need || "(sem texto)"));
+    const tags = [...(e.themes || []), ...(e.emotions || [])]; if (tags.length) body.appendChild(el("div", "tg", tags.join(" · ")));
+    r.appendChild(body); r.onclick = () => openEditor(k); out.appendChild(r);
+  });
+}
+
+/* ---------- Definições ---------- */
+function renderSet() {
+  const s = $("#autoLockSeg"); s.innerHTML = "";
+  [1, 5, 15].forEach(m => {
+    const b = el("button", settings.autoLock === m ? "on" : "", m + " min");
+    b.onclick = () => { settings.autoLock = m; lsSet(SETTINGS_KEY, JSON.stringify(settings)); renderSet(); };
+    s.appendChild(b);
+  });
+}
+$("#lockNow").onclick = showLock;
+$("#cpBtn").onclick = async () => {
+  const o = $("#cpOld").value, n = $("#cpNew").value, n2 = $("#cpNew2").value;
+  const v = readVault(); if (!v || !(await tryDecrypt(v, o))) return toast("A password atual está errada.");
+  if (n.length < 4) return toast("Usa pelo menos 4 caracteres.");
+  if (n !== n2) return toast("As novas passwords não são iguais.");
+  salt = crypto.getRandomValues(new Uint8Array(16)); key = await deriveKey(n, salt); await persist();
+  ["#cpOld", "#cpNew", "#cpNew2"].forEach(i => $(i).value = "");
+  toast("Password mudada.");
+};
+$("#exportBtn").onclick = async () => {
+  const raw = lsGet(VAULT_KEY); if (!raw) return toast("Não há nada para copiar.");
+  const out = $("#exportOut");
+  try { await navigator.clipboard.writeText(raw); out.classList.add("hidden"); toast("Cópia copiada. Cola-a num sítio seguro."); }
+  catch (e) { out.value = raw; out.classList.remove("hidden"); out.focus(); out.select(); toast("Seleciona o texto e copia-o."); }
+};
+$("#downloadBtn").onclick = () => {
+  const raw = lsGet(VAULT_KEY); if (!raw) return toast("Não há nada para guardar.");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+  a.download = "notas-copia-" + ymd(new Date()) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("Cópia descarregada.");
+};
+async function restoreFrom(text) {
+  let v; try { v = JSON.parse(text.trim()); } catch (e) { return toast("Isto não é uma cópia válida."); }
+  if (!v || !v.salt || !v.iv || !v.ct) return toast("Isto não é uma cópia válida.");
+  if (!(await askConfirm("Substituir os registos atuais pelos da cópia? Depois entras com a password que a cópia tinha.", "Substituir"))) return;
+  lsSet(VAULT_KEY, JSON.stringify(v)); $("#importText").value = ""; showLock(); toast("Cópia restaurada. Entra com a password dela.");
+}
+$("#importPaste").onclick = () => { const t = $("#importText").value; if (!t.trim()) return toast("Cola primeiro o texto da cópia."); restoreFrom(t); };
+$("#importBtn").onclick = () => $("#importFile").click();
+$("#importFile").onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  restoreFrom(await f.text());
+};
+$("#wipeBtn").onclick = async () => {
+  if (!(await askConfirm("Apagar TODOS os registos deste telemóvel? Não dá para desfazer.", "Apagar tudo"))) return;
+  if (!(await askConfirm("Tens a certeza? Esta é a última confirmação.", "Sim, apagar"))) return;
+  lsDel(VAULT_KEY); showLock();
+};
+
+showLock();
+if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
+})();
+</script>
+</body>
+</html>
